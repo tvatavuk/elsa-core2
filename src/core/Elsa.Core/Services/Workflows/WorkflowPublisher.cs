@@ -240,10 +240,17 @@ namespace Elsa.Services.Workflows
             if (workflowDefinition.DefinitionId == null!)
                 workflowDefinition.DefinitionId = _idGenerator.Generate();
 
-            if (workflowDefinition.CreatedAt == Instant.MinValue || workflowDefinition.CreatedAt == Instant.FromDateTimeOffset(DateTimeOffset.UnixEpoch))
+            if (workflowDefinition.CreatedAt == Instant.MinValue || workflowDefinition.CreatedAt == Instant.FromDateTimeOffset(GetUnixEpoch()))
                 workflowDefinition.CreatedAt = _clock.GetCurrentInstant();
 
             return workflowDefinition;
         }
+
+        private static DateTimeOffset GetUnixEpoch() => 
+#if NETSTANDARD2_0
+            new(1970, 1, 1, 0, 0, 0, TimeSpan.Zero);
+#else
+            DateTimeOffset.UnixEpoch;
+#endif
     }
 }

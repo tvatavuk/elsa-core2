@@ -130,7 +130,8 @@ namespace Elsa.Persistence.EntityFramework.Core.Stores
                 return await dbContext.Set<T>().Where(filter).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
 #else
                 var tuple = dbContext.Set<T>().Where(filter).Select(x => x.Id).ToParametrizedSql();
-                var entityLetter = dbContext.Set<T>().EntityType.GetTableName()!.ToLowerInvariant()[0];
+                var entityType = dbContext.Model.FindEntityType(typeof(T))!;
+                var entityLetter = entityType.GetTableName()!.ToLowerInvariant()[0];
                 var helper = dbContext.GetService<ISqlGenerationHelper>();
                 var whereClause = tuple.Item1
                     .Substring(tuple.Item1.IndexOf("WHERE", StringComparison.OrdinalIgnoreCase))
@@ -143,7 +144,7 @@ namespace Elsa.Persistence.EntityFramework.Core.Stores
                 }
                 
                 var parameters = tuple.Item2.Select(x => x.Value).ToArray();
-                return await dbContext.Database.ExecuteSqlRawAsync($"DELETE FROM {dbContext.Set<T>().EntityType.GetSchemaQualifiedTableNameWithQuotes(helper)} {whereClause}", parameters, cancellationToken);
+                return await dbContext.Database.ExecuteSqlRawAsync($"DELETE FROM {entityType.GetSchemaQualifiedTableNameWithQuotes(helper)} {whereClause}", parameters, cancellationToken);
 #endif
             }, cancellationToken);
         }
@@ -168,8 +169,12 @@ namespace Elsa.Persistence.EntityFramework.Core.Stores
 
                 if(_logger.IsEnabled(LogLevel.Debug))
                 {
+#if NETSTANDARD2_0
+                    _logger.LogDebug("SQL query text logging is not available for netstandard2.0 builds.");
+#else
                     var sql = queryable.ToQueryString() ?? "";
                     _logger.LogDebug(sql);
+#endif
                 }
                 
                 return (await queryable.ToListAsync(cancellationToken)).Select(x => ReadShadowProperties(dbContext, x)).ToList();

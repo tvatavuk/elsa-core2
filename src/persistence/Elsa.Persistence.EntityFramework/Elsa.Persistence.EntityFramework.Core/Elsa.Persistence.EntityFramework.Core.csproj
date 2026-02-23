@@ -4,13 +4,18 @@
     <Import Project="..\..\..\..\configureawait.props" />
 
     <PropertyGroup>
-        <TargetFrameworks>netstandard2.1;net8.0;net9.0</TargetFrameworks>
+        <TargetFrameworks>netstandard2.0;netstandard2.1;net8.0;net9.0</TargetFrameworks>
         <Description>
             Elsa is a set of workflow libraries and tools that enable lean and mean workflowing capabilities in any .NET Core application.
             This package provides Entity Framework Core entities used by the various Elsa persistence EF Core providers.
         </Description>
         <PackageTags>elsa, workflows, efcore</PackageTags>
     </PropertyGroup>
+
+    <ItemGroup Condition=" '$(TargetFramework)' == 'netstandard2.0'">
+        <PackageReference Include="EFCore.BulkExtensions" Version="3.6.6" />
+        <PackageReference Include="Microsoft.EntityFrameworkCore" Version="3.1.32" />
+    </ItemGroup>
 
     <ItemGroup Condition=" '$(TargetFramework)' == 'netstandard2.1'">
         <PackageReference Include="EFCore.BulkExtensions" Version="5.4.0" />
@@ -41,3 +46,4 @@
     </ItemGroup>
 
 </Project>
+

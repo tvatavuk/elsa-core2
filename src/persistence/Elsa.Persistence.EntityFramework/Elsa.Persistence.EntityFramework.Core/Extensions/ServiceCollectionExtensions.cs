@@ -209,12 +209,29 @@ namespace Elsa.Persistence.EntityFramework.Core.Extensions
              */
 
             if (useContextPooling)
+            {
+#if NETSTANDARD2_0
+                elsa.Services.AddDbContextPool<TElsaContext>((serviceProvider, builder) => configure(serviceProvider, builder));
+#else
                 elsa.Services.AddPooledDbContextFactory<TElsaContext>(configure);
+#endif
+            }
             else
+            {
+#if NETSTANDARD2_0
+                elsa.Services.AddDbContext<TElsaContext>((serviceProvider, builder) => configure(serviceProvider, builder), serviceLifetime);
+#else
                 elsa.Services.AddDbContextFactory<TElsaContext>(configure, serviceLifetime);
+#endif
+            }
+
+#if NETSTANDARD2_0
+            elsa.Services.AddScoped<IElsaContextFactory, ElsaContextFactory<TElsaContext>>();
+#else
+            elsa.Services.AddSingleton<IElsaContextFactory, ElsaContextFactory<TElsaContext>>();
+#endif
 
             elsa.Services
-                .AddSingleton<IElsaContextFactory, ElsaContextFactory<TElsaContext>>()
                 .AddScoped<EntityFrameworkWorkflowDefinitionStore>()
                 .AddScoped<EntityFrameworkWorkflowInstanceStore>()
                 .AddScoped<EntityFrameworkWorkflowExecutionLogRecordStore>()

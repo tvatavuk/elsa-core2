@@ -1,24 +1,23 @@
 using System.Threading;
 using System.Threading.Tasks;
-using Elsa.Bookmarks;
 using Elsa.Services;
 
 namespace Elsa.Activities.Startup.HostedServices
 {
     public class RunStartupWorkflows : IStartupTask
     {
-        private readonly IWorkflowRunner _workflowRunner;
+        private readonly IFindsAndStartsWorkflows _workflowStarter;
 
-        public RunStartupWorkflows(IWorkflowRunner workflowRunner)
+        public RunStartupWorkflows(IFindsAndStartsWorkflows workflowStarter)
         {
-            _workflowRunner = workflowRunner;
+            _workflowStarter = workflowStarter;
         }
 
         public int Order => 1000;
 
         public async Task ExecuteAsync(CancellationToken cancellationToken)
         {
-            await _workflowRunner.TriggerWorkflowsAsync<Activities.Startup>(NullBookmark.Instance, null, null, null, null, cancellationToken);
+            await _workflowStarter.FindAndStartWorkflowsAsync(nameof(Activities.Startup), NullBookmark.Instance, null, cancellationToken: cancellationToken);
         }
     }
 }

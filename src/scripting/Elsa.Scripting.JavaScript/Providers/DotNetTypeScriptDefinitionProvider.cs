@@ -5,7 +5,6 @@ using System.Reflection;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using AutoMapper.Internal;
 using Elsa.Models;
 using Elsa.Scripting.JavaScript.Events;
 using Elsa.Scripting.JavaScript.Models;
@@ -70,9 +69,9 @@ namespace Elsa.Scripting.JavaScript.Providers
 
         private static void CollectType(Type type, ISet<Type> collectedTypes)
         {
-            if (type.IsNullableType())
+            if (IsNullableType(type))
             {
-                CollectType(type.GetTypeOfNullable(), collectedTypes);
+                CollectType(GetTypeOfNullable(type), collectedTypes);
                 return;
             }
 
@@ -134,7 +133,7 @@ namespace Elsa.Scripting.JavaScript.Providers
             foreach (var property in properties)
             {
                 var typeScriptType = GetTypeScriptType(context, property.PropertyType, collectedTypes);
-                var propertyName = property.PropertyType.IsNullableType() ? $"{property.Name}?" : property.Name;
+                var propertyName = IsNullableType(property.PropertyType) ? $"{property.Name}?" : property.Name;
                 var propertyIsStatic = property.GetGetMethod().IsStatic;
 
                 if(propertyIsStatic)
@@ -173,8 +172,8 @@ namespace Elsa.Scripting.JavaScript.Providers
 
         private string GetTypeScriptType(TypeDefinitionContext context, Type type, ISet<Type> collectedTypes, ITypeDefinitionProvider? excludeProvider = default)
         {
-            if (type.IsNullableType())
-                type = type.GetTypeOfNullable();
+            if (IsNullableType(type))
+                type = GetTypeOfNullable(type);
 
             var providers = _providers;
 
@@ -192,6 +191,9 @@ namespace Elsa.Scripting.JavaScript.Providers
             var provider = _providers.FirstOrDefault(x => x.SupportsType(context, type));
             return provider == null || provider.ShouldRenderType(context, type);
         }
+
+        private static bool IsNullableType(Type type) => Nullable.GetUnderlyingType(type) != null;
+        private static Type GetTypeOfNullable(Type type) => Nullable.GetUnderlyingType(type) ?? type;
 
         private string GetSafeSymbol(string symbol) => symbol.Replace("`", "");
     }

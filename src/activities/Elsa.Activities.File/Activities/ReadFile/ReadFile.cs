@@ -24,7 +24,11 @@ namespace Elsa.Activities.File
 
         public override async ValueTask<IActivityExecutionResult> ExecuteAsync(ActivityExecutionContext context)
         {
+#if NETSTANDARD2_0
+            Bytes = System.IO.File.ReadAllBytes(Path);
+#else
             Bytes = await System.IO.File.ReadAllBytesAsync(Path);
+#endif
             return Done(Bytes);
         }
     }

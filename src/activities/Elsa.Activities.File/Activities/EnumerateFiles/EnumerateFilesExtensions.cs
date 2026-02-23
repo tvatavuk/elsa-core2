@@ -3,6 +3,11 @@ using Elsa.Services.Models;
 using System;
 using System.IO;
 using System.Threading.Tasks;
+#if NETSTANDARD2_0
+using MatchCasing = Elsa.Activities.File.MatchCasing;
+#else
+using MatchCasing = System.IO.MatchCasing;
+#endif
 
 // ReSharper disable once CheckNamespace
 namespace Elsa.Activities.File

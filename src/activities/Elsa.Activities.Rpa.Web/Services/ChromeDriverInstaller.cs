@@ -33,14 +33,15 @@ namespace Elsa.Activities.Rpa.Web.Services
             chromeVersion ??= await GetChromeVersion();
             
             //   Take the Chrome version number, remove the build number 
-            var chromeVersionWithoutBuiltNumber = chromeVersion[..chromeVersion.LastIndexOf('.')];
+            var lastDotIndex = chromeVersion.LastIndexOf('.');
+            var chromeVersionWithoutBuiltNumber = lastDotIndex > 0 ? chromeVersion.Substring(0, lastDotIndex) : chromeVersion;
             
             var chromeDriverVersion = chromeVersion;
             
             var chromeVersionForTesting = new ChromeVersion();
             
             // After 115 chromedriver changed the way it was downloaded so we need to account this new functionality https://developer.chrome.com/docs/chromedriver/downloads/version-selection
-            var useChromeForTestingDownloadApi = int.TryParse(chromeVersion.Split(".")[0], out var chromeMainVersionNumber) && chromeMainVersionNumber >= 115;
+            var useChromeForTestingDownloadApi = int.TryParse(chromeVersion.Split('.')[0], out var chromeMainVersionNumber) && chromeMainVersionNumber >= 115;
             
             string zipName;
             var driverName = "chromedriver";
@@ -129,7 +130,7 @@ namespace Elsa.Activities.Rpa.Web.Services
                     new ProcessStartInfo
                     {
                         FileName = targetPath,
-                        ArgumentList = { "--version" },
+                        Arguments = "--version",
                         UseShellExecute = false,
                         CreateNoWindow = true,
                         RedirectStandardOutput = true,
@@ -143,7 +144,7 @@ namespace Elsa.Activities.Rpa.Web.Services
                 
                 // expected output is something like "ChromeDriver 88.0.4324.96 (68dba2d8a0b149a1d3afac56fa74648032bcf46b-refs/branch-heads/4324@{#1784})"
                 // the following line will extract the version number and leave the rest
-                existingChromeDriverVersion = existingChromeDriverVersion.Split(" ")[1];
+                existingChromeDriverVersion = existingChromeDriverVersion.Split(' ')[1];
                 if (chromeDriverVersion == existingChromeDriverVersion)
                 {
                     return;
@@ -183,7 +184,7 @@ namespace Elsa.Activities.Rpa.Web.Services
                     new ProcessStartInfo
                     {
                         FileName = "chmod",
-                        ArgumentList = { "+x", targetPath },
+                        Arguments = $"+x \"{targetPath}\"",
                         UseShellExecute = false,
                         CreateNoWindow = true,
                         RedirectStandardOutput = true,
@@ -222,7 +223,7 @@ namespace Elsa.Activities.Rpa.Web.Services
                         new ProcessStartInfo
                         {
                             FileName = "google-chrome",
-                            ArgumentList = { "--product-version" },
+                            Arguments = "--product-version",
                             UseShellExecute = false,
                             CreateNoWindow = true,
                             RedirectStandardOutput = true,
@@ -254,7 +255,7 @@ namespace Elsa.Activities.Rpa.Web.Services
                         new ProcessStartInfo
                         {
                             FileName = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-                            ArgumentList = { "--version" },
+                            Arguments = "--version",
                             UseShellExecute = false,
                             CreateNoWindow = true,
                             RedirectStandardOutput = true,

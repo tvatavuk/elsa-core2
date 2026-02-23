@@ -1,6 +1,6 @@
-﻿using System.Collections;
+using System;
+using System.Collections;
 using System.Reflection;
-using AutoMapper.Internal;
 using Elsa.Attributes;
 using Elsa.Design;
 
@@ -14,7 +14,7 @@ namespace Elsa.Metadata
 
             if (activityPropertyAttribute.UIHint != null)
                 return activityPropertyAttribute.UIHint;
-            
+
             var type = activityPropertyInfo.PropertyType;
 
             if (type == typeof(bool) || type == typeof(bool?))
@@ -26,7 +26,9 @@ namespace Elsa.Metadata
             if (typeof(IEnumerable).IsAssignableFrom(type))
                 return ActivityInputUIHints.Dropdown;
 
-            if (type.IsEnum || type.IsNullableType() && type.GetTypeOfNullable().IsEnum)
+            var nullableType = Nullable.GetUnderlyingType(type);
+
+            if (type.IsEnum || nullableType?.IsEnum == true)
                 return ActivityInputUIHints.Dropdown;
 
             return ActivityInputUIHints.SingleLine;

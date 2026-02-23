@@ -2,10 +2,16 @@ using Elsa.ActivityResults;
 using Elsa.Attributes;
 using Elsa.Services;
 using Elsa.Services.Models;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.IO;
 using System.Linq;
+#if NETSTANDARD2_0
+using MatchCasing = Elsa.Activities.File.MatchCasing;
+#else
+using MatchCasing = System.IO.MatchCasing;
+#endif
 
 // ReSharper disable once CheckNamespace
 namespace Elsa.Activities.File
@@ -36,21 +42,53 @@ namespace Elsa.Activities.File
 
         protected override IActivityExecutionResult OnExecute(ActivityExecutionContext context)
         {
-            if (string.IsNullOrWhiteSpace(Pattern))
-            {
-                Files = Directory.EnumerateFiles(Path).ToList();
-                return Done(Files);
-            }
+            var pattern = string.IsNullOrWhiteSpace(Pattern) ? "*" : Pattern;
 
-            var options = new EnumerationOptions()
+#if NETSTANDARD2_0
+            Files = EnumerateFilesSafe(Path, pattern!, SubDirectories, IgnoreInaccessible).ToList();
+#else
+            var options = new EnumerationOptions
             {
                 IgnoreInaccessible = IgnoreInaccessible,
                 MatchCasing = MatchCasing,
                 RecurseSubdirectories = SubDirectories
             };
-            
-            Files = Directory.EnumerateFiles(Path, Pattern, options).ToList();
+
+            Files = Directory.EnumerateFiles(Path, pattern!, options).ToList();
+#endif
             return Done(Files);
         }
+
+#if NETSTANDARD2_0
+        private static IEnumerable<string> EnumerateFilesSafe(string path, string pattern, bool recurseSubdirectories, bool ignoreInaccessible)
+        {
+            IEnumerable<string> files;
+
+            try
+            {
+                files = Directory.EnumerateFiles(path, pattern, SearchOption.TopDirectoryOnly);
+            }
+            catch (UnauthorizedAccessException) when (ignoreInaccessible)
+            {
+                return Enumerable.Empty<string>();
+            }
+
+            if (!recurseSubdirectories)
+                return files;
+
+            IEnumerable<string> directories;
+
+            try
+            {
+                directories = Directory.EnumerateDirectories(path);
+            }
+            catch (UnauthorizedAccessException) when (ignoreInaccessible)
+            {
+                return files;
+            }
+
+            return files.Concat(directories.SelectMany(directory => EnumerateFilesSafe(directory, pattern, true, ignoreInaccessible)));
+        }
+#endif
     }
 }

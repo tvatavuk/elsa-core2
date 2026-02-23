@@ -55,10 +55,10 @@ namespace Elsa.Activities.File
             if (!Directory.Exists(folderPath))
                 Directory.CreateDirectory(folderPath);
             
-            await using (var fs = new FileStream(Path, fileMode, fileAccess))
+            using (var fs = new FileStream(Path, fileMode, fileAccess))
             {
-                await fs.WriteAsync(Bytes);
-                await fs.FlushAsync();
+                await fs.WriteAsync(Bytes, 0, Bytes.Length, context.CancellationToken);
+                await fs.FlushAsync(context.CancellationToken);
             }
 
             return Done();
